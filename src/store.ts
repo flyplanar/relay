@@ -149,7 +149,7 @@ export class Store {
       const today = this.today();
       this.db
         .prepare('INSERT INTO spaces (id, owner, invite, reader, invite_expires, claimed_day, owner_day, reader_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(id, owner, invite, reader, this.now() + INVITE_DAYS * DAY, reader ? today : null, today, reader ? today : null);
+        .run(id, owner, invite, reader, reader ? 0 : this.now() + INVITE_DAYS * DAY, reader ? today : null, today, reader ? today : null);
       return 'created';
     });
   }
@@ -165,7 +165,8 @@ export class Store {
       // One token must never open both sides.
       if (same(row.owner, reader)) return 'unknown';
       const today = this.today();
-      this.db.prepare('UPDATE spaces SET reader = ?, claimed_day = ?, reader_day = ? WHERE id = ?').run(reader, today, today, id);
+      // The link has served: its expiry would tell when, to the millisecond, it was made.
+      this.db.prepare('UPDATE spaces SET reader = ?, claimed_day = ?, reader_day = ?, invite_expires = 0 WHERE id = ?').run(reader, today, today, id);
       return 'claimed';
     });
   }
@@ -214,7 +215,7 @@ export class Store {
   private erase(id: Uint8Array, by: ClosedBy): void {
     const { n } = this.db.prepare('SELECT coalesce(sum(length(body)), 0) AS n FROM packets WHERE space = ?').get(id) as { n: number };
     this.db.prepare('DELETE FROM packets WHERE space = ?').run(id);
-    this.db.prepare('UPDATE spaces SET closed_by = ?, closed_day = ? WHERE id = ? AND closed_by IS NULL').run(by, this.today(), id);
+    this.db.prepare('UPDATE spaces SET closed_by = ?, closed_day = ?, invite_expires = 0 WHERE id = ? AND closed_by IS NULL').run(by, this.today(), id);
     this.bytes -= n;
   }
 

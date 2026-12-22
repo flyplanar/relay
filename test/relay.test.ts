@@ -5,6 +5,7 @@ import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, beforeEach, test } from 'node:test';
 import { readConfig } from '../src/config.ts';
 import { createRelay, LIMITS, PACKET_LIMIT } from '../src/server.ts';
@@ -152,6 +153,18 @@ test('each side can only do its own part', async () => {
   assert.deepEqual(await (await w.call('GET', `/v1/spaces/${s.id}`, { token: s.owner })).json(), {
     role: 'owner', packets: { history: 0, upcoming: 1 }, reader: await hash(reader), joinedOn: '2026-12-22', inviteExpiresAt: null,
   });
+});
+
+test('once used or ended, a link leaves no trace of the time it was made', async () => {
+  const unused = newSpace();
+  await create(w, unused);
+  await friends(w);
+  const db = new DatabaseSync(join(w.dataDir, 'relay.db'), { readOnly: true });
+  const times = () => (db.prepare('SELECT invite_expires AS at FROM spaces').all() as { at: number }[]).map(({ at }) => at).sort((a, b) => a - b);
+  assert.deepEqual(times(), [0, START + INVITE_DAYS * DAY]);
+  await w.call('DELETE', `/v1/spaces/${unused.id}`, { token: unused.owner });
+  assert.deepEqual(times(), [0, 0]);
+  db.close();
 });
 
 test('strangers get the same answer whatever they guess', async () => {

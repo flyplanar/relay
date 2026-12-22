@@ -9,13 +9,13 @@ The exchange is described in [docs/protocol.md](docs/protocol.md).
 | | |
 |---|---|
 | **Cannot read** | flights, airports, dates, names |
-| **Keeps** | encrypted packets, SHA-256 of random tokens, and the *day* each side last came |
+| **Keeps** | encrypted packets and their revision number, SHA-256 of random tokens and of the invitation, the *day* the friend joined and each side last came, and when a link expires until it is used |
 | **Sees without keeping** | IP addresses, held in memory as keyed hashes to limit abuse |
 | **Logs** | totals once an hour; no address, no identifier |
 
 Cloudflare, in front, ends the TLS connection: it sees addresses, times, sizes, and the tokens and invitations that the apps send. It does not see the key either, so it cannot read the flights.
 
-Erased automatically: an invitation not used after 7 days, a space whose owner or friend has not come for a year. Once a space is ended, its packets are erased at once. Its random identifier, its hashes, its dates and who ended it stay for 60 days, so that the other phone can be told.
+Erased automatically: an invitation not used after 7 days, a space whose owner or friend has not come for a year. Once a space is ended, however it happened, its packets are erased at once. Its random identifier, its hashes, its dates and who ended it stay for 60 days, so that the other phone can be told.
 
 ## Run it
 
