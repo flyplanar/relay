@@ -1,0 +1,49 @@
+# The relay has no way out to the Internet and no open port. Only the tunnel can reach it.
+services:
+  relay:
+    image: ghcr.io/planarair/relay:edge
+    build: .
+    restart: unless-stopped
+    environment:
+      RELAY_CLIENT_IP_HEADER: cf-connecting-ip
+      RELAY_APPLE_APP_IDS: ${RELAY_APPLE_APP_IDS:-}
+      RELAY_MAX_STORAGE_MB: ${RELAY_MAX_STORAGE_MB:-1024}
+    networks: [inside]
+    volumes:
+      - relay-data:/data
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    logging: &logging
+      driver: json-file
+      options: { max-size: 1m, max-file: "3" }
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Copy .env.example to .env and paste the tunnel token}
+    networks: [inside, outside]
+    depends_on:
+      relay: { condition: service_healthy }
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 128m
+    memswap_limit: 128m
+    logging: *logging
+
+networks:
+  inside:
+    internal: true
+  outside:
+
+volumes:
+  relay-data:
