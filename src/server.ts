@@ -224,6 +224,7 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    // Links people open are named after what they do (/share/), so that others can be added; the API is under /v1.
     // No route takes a query string, so secrets cannot end up in one by mistake.
     const url = req.url ?? '';
     const reading = req.method === 'GET' || req.method === 'HEAD';
@@ -238,12 +239,12 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
 
     const match = SPACE_PATH.exec(url);
     if (match) return space(req, res, who, match);
-    if (reading && (url === '/' || url === '/i')) {
+    if (reading && (url === '/' || url === '/share' || url === '/share/')) {
       return send(res, 200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_POLICY }, page);
     }
     if (reading && url === '/robots.txt') return send(res, 200, { 'content-type': 'text/plain; charset=utf-8' }, 'User-agent: *\nDisallow: /\n');
     if (reading && url === '/.well-known/apple-app-site-association' && config.appleAppIds.length) {
-      return json(res, 200, { applinks: { details: [{ appIDs: config.appleAppIds, components: [{ '/': '/i' }] }] } });
+      return json(res, 200, { applinks: { details: [{ appIDs: config.appleAppIds, components: [{ '/': '/share' }, { '/': '/share/' }] }] } });
     }
     throw new Refusal(404, 'not_found');
   }

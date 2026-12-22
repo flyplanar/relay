@@ -294,7 +294,7 @@ test('the relay stays within its size', async () => {
 
 test('one visitor cannot flood the relay, and does not block the next', async () => {
   const world = await start({ RELAY_CLIENT_IP_HEADER: 'CF-Connecting-IP' });
-  const from = (ip: string) => world.call('GET', '/i', { headers: { 'cf-connecting-ip': ip } });
+  const from = (ip: string) => world.call('GET', '/share/', { headers: { 'cf-connecting-ip': ip } });
   for (let i = 0; i < LIMITS.requestsPerMinute; i++) assert.equal((await from('2001:db8:1:2::1')).status, 200);
   const refused = await from('2001:db8:1:2:ffff::9');
   assert.equal(refused.status, 429, 'same network');
@@ -333,16 +333,16 @@ test('the health check answers only to the machine itself', async (t) => {
 
 test('behind a proxy, a request that did not come through it is refused', async () => {
   const world = await start({ RELAY_CLIENT_IP_HEADER: 'cf-connecting-ip' });
-  assert.deepEqual(await error(await world.call('GET', '/i')), [400, 'proxy_required']);
-  assert.equal((await world.call('GET', '/i', { headers: { 'cf-connecting-ip': 'not an address' } })).status, 400);
+  assert.deepEqual(await error(await world.call('GET', '/share/')), [400, 'proxy_required']);
+  assert.equal((await world.call('GET', '/share/', { headers: { 'cf-connecting-ip': 'not an address' } })).status, 400);
   assert.equal((await world.call('GET', '/healthz')).status, 200);
-  const spoof = await w.call('GET', '/i', { headers: { 'cf-connecting-ip': 'nonsense' } });
+  const spoof = await w.call('GET', '/share/', { headers: { 'cf-connecting-ip': 'nonsense' } });
   assert.equal(spoof.status, 200, 'without the setting, the header means nothing');
 });
 
 test('the invitation page runs nothing and leaks nothing', async () => {
   const world = await start({ RELAY_APPLE_APP_IDS: 'ABCDE12345.com.example.app' });
-  const page = await world.call('GET', '/i');
+  const page = await world.call('GET', '/share/');
   const html = await page.text();
   assert.doesNotMatch(html, /<script|\son\w+=|https?:\/\/|src=/i);
   assert.match(page.headers.get('content-security-policy')!, /^default-src 'none'; style-src 'unsafe-inline';/);
@@ -350,14 +350,14 @@ test('the invitation page runs nothing and leaks nothing', async () => {
   assert.equal(page.headers.get('cache-control'), 'no-store');
   assert.equal(page.headers.get('access-control-allow-origin'), null);
   assert.deepEqual(await (await world.call('GET', '/.well-known/apple-app-site-association')).json(), {
-    applinks: { details: [{ appIDs: ['ABCDE12345.com.example.app'], components: [{ '/': '/i' }] }] },
+    applinks: { details: [{ appIDs: ['ABCDE12345.com.example.app'], components: [{ '/': '/share' }, { '/': '/share/' }] }] },
   });
   assert.equal((await w.call('GET', '/.well-known/apple-app-site-association')).status, 404);
 });
 
 test('the privacy policy is linked only when whoever runs the relay gives one', async () => {
   const world = await start({ RELAY_PRIVACY_URL: 'https://example.com/privacy?a=1&b="><script>' });
-  const html = await (await world.call('GET', '/i')).text();
+  const html = await (await world.call('GET', '/share/')).text();
   assert.match(html, /<a href="https:\/\/example\.com\/privacy\?a=1&amp;b=%22%3E%3Cscript%3E" rel="noreferrer">/);
   assert.doesNotMatch(html, /<script/);
 });

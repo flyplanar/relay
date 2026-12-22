@@ -17,9 +17,9 @@ export interface OwnerSide {
 export const newSpace = (): OwnerSide => ({ id: text(bytes(16)), owner: text(bytes(32)), invite: text(bytes(32)), key: text(bytes(32)) });
 export const newToken = () => text(bytes(32));
 
-export const link = (base: string, s: OwnerSide) => `${base}/i#1.${s.id}.${s.invite}.${s.key}`;
+export const link = (base: string, s: OwnerSide) => `${base}/share/#1.${s.id}.${s.invite}.${s.key}`;
 export function parseLink(url: string): { id: string; invite: string; key: string } | null {
-  const match = /^[^#]*\/i#1\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/.exec(url);
+  const match = /^[^#]*\/share\/#1\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/.exec(url);
   return match ? { id: match[1]!, invite: match[2]!, key: match[3]! } : null;
 }
 

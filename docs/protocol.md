@@ -14,7 +14,7 @@ The owner's phone draws all of them at random. Written in unpadded base64url.
 | key | 32 | owner, reader | **never seen** |
 | reader token | 32 | reader (drawn by their phone) | SHA-256 |
 
-Invitation link: `https://RELAY/i#1.ID.INVITATION.KEY`
+Invitation link: `https://RELAY/share/#1.ID.INVITATION.KEY`
 
 Everything is after the `#`: browsers do not send that part, so opening the link tells nothing to the relay or to the proxy.
 The app then sends the invitation and the tokens in its requests. The relay, and a proxy that ends TLS such as Cloudflare, could therefore use them to join, delete or disturb a space. They never get the key, so they cannot read or forge a flight.
