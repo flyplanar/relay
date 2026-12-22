@@ -31,6 +31,7 @@ Nothing needs to be backed up: phones can upload everything again.
 |---|---|---|
 | `RELAY_CLIENT_IP_HEADER` | none | header in which the proxy gives the visitor's address. Set it **only** when nothing can reach the relay without the proxy |
 | `RELAY_APPLE_APP_IDS` | none | apps that open invitation links, `TEAMID.bundle.id` |
+| `RELAY_PRIVACY_URL` | none | privacy policy linked from the invitation page: that of whoever runs this relay |
 | `RELAY_MAX_STORAGE_MB` | 1024 | |
 | `RELAY_MAX_SPACES` | 20000 | |
 

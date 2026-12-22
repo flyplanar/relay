@@ -355,6 +355,13 @@ test('the invitation page runs nothing and leaks nothing', async () => {
   assert.equal((await w.call('GET', '/.well-known/apple-app-site-association')).status, 404);
 });
 
+test('the privacy policy is linked only when whoever runs the relay gives one', async () => {
+  const world = await start({ RELAY_PRIVACY_URL: 'https://example.com/privacy?a=1&b="><script>' });
+  const html = await (await world.call('GET', '/i')).text();
+  assert.match(html, /<a href="https:\/\/example\.com\/privacy\?a=1&amp;b=%22%3E%3Cscript%3E" rel="noreferrer">/);
+  assert.doesNotMatch(html, /<script/);
+});
+
 test('settings that make no sense stop the relay', () => {
-  for (const env of [{ PORT: '0' }, { PORT: 'x' }, { RELAY_MAX_STORAGE_MB: '-1' }, { RELAY_CLIENT_IP_HEADER: 'a b' }, { RELAY_APPLE_APP_IDS: 'app' }]) assert.throws(() => readConfig(env));
+  for (const env of [{ PORT: '0' }, { PORT: 'x' }, { RELAY_MAX_STORAGE_MB: '-1' }, { RELAY_CLIENT_IP_HEADER: 'a b' }, { RELAY_APPLE_APP_IDS: 'app' }, { RELAY_PRIVACY_URL: 'http://example.com' }, { RELAY_PRIVACY_URL: 'javascript:alert(1)' }]) assert.throws(() => readConfig(env));
 });

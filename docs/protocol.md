@@ -53,15 +53,24 @@ Anyone who sees the link **before the friend uses it** can take their place. Aft
 - Additional data, in UTF-8: `planar-relay/1|ID|SLOT|REVISION`. A packet moved to another place, or an old one served again under a new number, does not open.
 - Plaintext: length of the JSON (4 bytes, big-endian), JSON in UTF-8, zeros up to a multiple of 8,192 bytes (`history`) or 1,024 bytes (`upcoming`). The size says little about the number of flights.
 
+The JSON is the same for both slots. Upcoming flights start from yesterday, earlier ones are history:
+
+```json
+{"v":1,"flights":[["2027-01-03","U2","6805","LPPR","LFMN",1798977900000,140]]}
+```
+
+Each flight is `[local date, carrier, number, ICAO departure, ICAO arrival, departure instant in ms, duration in minutes]`; carrier, number, instant and duration may be `null`. A reader checks every value and refuses the whole packet otherwise.
+
 `test/client.ts` does all of this in a few lines. In the app, `expo-crypto` provides AES-256-GCM with additional data, and `expo-secure-store` keeps the tokens and keys.
 
 ## What the apps must do
 
-1. **Share only** flight number, date, airports, times, status and time of the last update. Never a name, seat, booking reference, position or recorded track. A flight can be kept private.
+1. **Share only** what the owner saved: flight number, date, airports, departure time and duration. Never a name, seat, booking reference, position or recorded track. A flight can be kept private.
+   **Never a status, gate or delay received from a flight data provider**: their terms forbid passing it on. Each follower asks their own provider.
 2. **Join only after a tap** on "Follow", never by just opening the link.
 3. **Refuse a revision lower** than the last one read.
-4. **Erase the friend's flights** from the phone as soon as the relay answers `410`, or after 30 days without an authenticated answer.
+4. **Erase the friend's flights** from the phone as soon as the relay answers `410`, or after 30 days without an authenticated answer. In the second case the friendship stays, and the flights come back with the next answer.
    A friend who is offline keeps what they had until then, and nobody can take back a screenshot.
 5. **Ending a friendship** ends both directions: `DELETE` on the space given and on the space followed. Offline, the request is kept and repeated until it succeeds.
 6. **Never copy a friend's flights** to a Planar instance, a backup, an export, the logbook or the statistics. To show a fresher status, ask the usual status provider or the instance for that flight number and date, without registering a watch or saving the flight there.
-7. **The owner's tokens** may be saved on the owner's own instance, so that a lost phone does not make access impossible to end.
+7. **A lost phone** takes the owner's tokens with it, unless the phone's own encrypted backup is restored. The friend can still end the share; otherwise it is erased after a year.

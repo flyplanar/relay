@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Config } from './config.ts';
 import { BodyMemory, Budget, visitorKey } from './limits.ts';
-import { INVITE_PAGE, PAGE_POLICY } from './pages.ts';
+import { invitePage, PAGE_POLICY } from './pages.ts';
 import type { Slot, Store } from './store.ts';
 
 const MINUTE = 60_000;
@@ -56,6 +56,7 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
   const creations = new Budget(LIMITS.spacesPerDay, 24 * HOUR, now);
   const uploads = new Budget(LIMITS.bytesPerHour, HOUR, now);
   const memory = new BodyMemory(32 * KIB * KIB, 2 * KIB * KIB);
+  const page = invitePage(config.privacyUrl);
   let counts: Record<string, number> = {};
 
   const send = (res: ServerResponse, status: number, headers: Record<string, string | number> = {}, body?: string | Buffer) => {
@@ -238,7 +239,7 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
     const match = SPACE_PATH.exec(url);
     if (match) return space(req, res, who, match);
     if (reading && (url === '/' || url === '/i')) {
-      return send(res, 200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_POLICY }, INVITE_PAGE);
+      return send(res, 200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': PAGE_POLICY }, page);
     }
     if (reading && url === '/robots.txt') return send(res, 200, { 'content-type': 'text/plain; charset=utf-8' }, 'User-agent: *\nDisallow: /\n');
     if (reading && url === '/.well-known/apple-app-site-association' && config.appleAppIds.length) {
