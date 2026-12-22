@@ -16,7 +16,8 @@ The owner's phone draws all of them at random. Written in unpadded base64url.
 
 Invitation link: `https://RELAY/i#1.ID.INVITATION.KEY`
 
-Everything is after the `#`: browsers do not send that part, so it is in no log, neither here nor at the proxy.
+Everything is after the `#`: browsers do not send that part, so opening the link tells nothing to the relay or to the proxy.
+The app then sends the invitation and the tokens in its requests. The relay, and a proxy that ends TLS such as Cloudflare, could therefore use them to join, delete or disturb a space. They never get the key, so they cannot read or forge a flight.
 Anyone who sees the link **before the friend uses it** can take their place. Afterwards it opens nothing.
 
 ## Requests
@@ -29,7 +30,7 @@ Anyone who sees the link **before the friend uses it** can take their place. Aft
 | `PUT /v1/spaces/ID` `{"reader": SHA256}` | owner | puts back a space the relay lost, for a friend who had already joined |
 | `POST /v1/spaces/ID/claim` `{"invite": INVITATION, "reader": SHA256}` | friend | joins. Works once; repeating it with the same reader token is harmless |
 | `GET /v1/spaces/ID` | both | revisions of the two packets; the owner also gets `reader`, `joinedOn`, `inviteExpiresAt` |
-| `PUT /v1/spaces/ID/packets/SLOT` | owner | replaces a packet. Header `Relay-Revision`: a whole number above the current one |
+| `PUT /v1/spaces/ID/packets/SLOT` | owner | replaces a packet. Header `Relay-Revision`: a whole number above the current one. Sending the same packet again under the same number is harmless |
 | `GET /v1/spaces/ID/packets/SLOT` | friend | the packet, with `Relay-Revision` and `ETag`; `If-None-Match` gives `304` |
 | `DELETE /v1/spaces/ID` | both | ends it: packets are erased at once |
 

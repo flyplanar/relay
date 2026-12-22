@@ -205,7 +205,7 @@ export class Store {
     return row ? { revision: row.revision, body: Buffer.from(row.body) } : null;
   }
 
-  /** Erases the packets at once. Only the hashes stay for a while, so the other side can be told. */
+  /** Erases the packets at once. The rest of the row stays for a while, so the other side can be told. */
   close(id: Buffer, by: ClosedBy): void {
     this.transaction(() => this.erase(id, by));
     this.flush();
@@ -237,6 +237,11 @@ export class Store {
     });
     this.bytes = this.sum();
     this.flush();
+  }
+
+  /** Throws when the database does not answer. */
+  ping(): void {
+    this.db.prepare('SELECT 1').get();
   }
 
   stats(): { spaces: number; bytes: number } {

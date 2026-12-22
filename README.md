@@ -13,9 +13,9 @@ The exchange is described in [docs/protocol.md](docs/protocol.md).
 | **Sees without keeping** | IP addresses, held in memory as keyed hashes to limit abuse |
 | **Logs** | totals once an hour; no address, no identifier |
 
-Cloudflare, in front, also sees addresses, times and sizes. It does not see the key either.
+Cloudflare, in front, ends the TLS connection: it sees addresses, times, sizes, and the tokens and invitations that the apps send. It does not see the key either, so it cannot read the flights.
 
-Erased automatically: an invitation not used after 7 days, a space whose owner or friend has not come for a year. Once a space is ended, only its hashes stay, for 60 days, so that the other phone can be told.
+Erased automatically: an invitation not used after 7 days, a space whose owner or friend has not come for a year. Once a space is ended, its packets are erased at once. Its random identifier, its hashes, its dates and who ended it stay for 60 days, so that the other phone can be told.
 
 ## Run it
 
@@ -42,7 +42,10 @@ Nothing needs to be backed up: phones can upload everything again.
 - A wrong space, token or invitation gives the same answer.
 - Deleted packets are overwritten in the database file. Snapshots of the disk made by the NAS are out of its reach: exclude the `relay-data` volume from them.
 
-Not covered: someone who controls the relay can delete packets, hold back updates and see when phones connect. They cannot read or forge flights.
+Not covered:
+
+- Someone who controls the relay or the proxy can delete packets, hold back updates, take an unused invitation and see when phones connect. They cannot read or forge flights.
+- Creating a space needs no account, so an attacker with many addresses can fill the relay. Existing shares keep working, new ones are refused until there is room.
 
 ## Work on it
 

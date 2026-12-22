@@ -206,9 +206,12 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
       const given = req.headers['relay-revision'];
       const revision = typeof given === 'string' && /^[1-9]\d{0,15}$/.test(given) ? Number(given) : NaN;
       if (!Number.isSafeInteger(revision)) throw new Refusal(400, 'invalid_revision');
-      allow(uploads, who);
-      const body = await receive(req, who, PACKET_LIMIT[slot]);
-      uploads.spend(who, body.length);
+      // Counted before it is received, so that parallel uploads cannot all fit in the same room.
+      const limit = PACKET_LIMIT[slot];
+      const size = Math.min(Number(req.headers['content-length'] ?? limit), limit);
+      allow(uploads, who, size);
+      uploads.spend(who, size);
+      const body = await receive(req, who, limit);
       if (body.length < PACKET_MIN) throw new Refusal(400, 'invalid_body');
       const result = store.write(id, slot, revision, body);
       if (result === 'closed') throw new Refusal(410, 'gone');
@@ -223,8 +226,9 @@ export function createRelay(config: Config, store: Store, now: () => number = Da
     // No route takes a query string, so secrets cannot end up in one by mistake.
     const url = req.url ?? '';
     const reading = req.method === 'GET' || req.method === 'HEAD';
-    if (url === '/healthz' && reading) {
-      store.stats();
+    // For the container's own check. Not counted, so not answered to anyone else.
+    if (url === '/healthz' && reading && req.socket.remoteAddress === '127.0.0.1') {
+      store.ping();
       return send(res, 200, { 'content-type': 'text/plain; charset=utf-8' }, 'ok');
     }
     const who = visitor(req);

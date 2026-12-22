@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { request } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
+import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, beforeEach, test } from 'node:test';
 import { readConfig } from '../src/config.ts';
@@ -303,6 +303,32 @@ test('one visitor cannot flood the relay, and does not block the next', async ()
   assert.equal((await from('192.0.2.1')).status, 200);
   world.clock.now += 60_000;
   assert.equal((await from('2001:db8:1:2::1')).status, 200);
+});
+
+test('uploads are counted before they arrive, declared or not', async () => {
+  const { s } = await friends(w);
+  const full = packet(PACKET_LIMIT.history);
+  const times = LIMITS.bytesPerHour / PACKET_LIMIT.history;
+  for (let i = 1; i < times; i++) assert.equal((await put(w, s, 'history', i, full)).status, 204);
+  assert.equal((await put(w, s, 'upcoming', 1, packet(1024))).status, 204);
+  assert.deepEqual(await error(await put(w, s, 'history', times, full)), [429, 'slow_down']);
+  assert.equal((await put(w, s, 'upcoming', 2, packet(1024))).status, 204, 'what still fits is accepted');
+  w.clock.now += 3_600_000;
+  assert.equal((await put(w, s, 'history', times, full)).status, 204);
+});
+
+test('the health check answers only to the machine itself', async (t) => {
+  const outside = Object.values(networkInterfaces()).flat().find((i) => i && i.family === 'IPv4' && !i.internal)?.address;
+  if (!outside) return t.skip('no network');
+  const store = new Store({ ...readConfig({ RELAY_DATA_DIR: join(w.dataDir, 'other') }) });
+  const { server } = createRelay(readConfig(), store);
+  await new Promise<void>((done) => server.listen(0, '0.0.0.0', done));
+  const { port } = server.address() as AddressInfo;
+  const status = async (host: string) => (await fetch(`http://${host}:${port}/healthz`)).status;
+  assert.deepEqual([await status('127.0.0.1'), await status(outside)], [200, 404]);
+  server.closeAllConnections();
+  server.close();
+  store.shut();
 });
 
 test('behind a proxy, a request that did not come through it is refused', async () => {
