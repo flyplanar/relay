@@ -1,0 +1,19 @@
+{
+  "name": "planar-relay",
+  "version": "0.1.0",
+  "description": "Blind mailbox for flights shared between friends: it stores encrypted packets it cannot read.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.1.2"
+  }
+}
