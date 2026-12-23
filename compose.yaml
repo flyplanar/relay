@@ -1,7 +1,7 @@
 # The relay has no way out to the Internet and no open port. Only the tunnel can reach it.
 services:
   relay:
-    image: ghcr.io/planarair/relay:edge
+    image: ghcr.io/flyplanar/relay:edge
     build: .
     restart: unless-stopped
     environment:
