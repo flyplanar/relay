@@ -23,7 +23,7 @@ Erased automatically: an invitation not used after 7 days, a space whose owner o
 2. `cp .env.example .env`, `chmod 600 .env`, then paste the tunnel token.
 3. `docker login ghcr.io`, then `docker compose up -d`. Or, from this repository, `docker compose up -d --build`.
 
-In Cloudflare, leave caching, Rocket Loader, Web Analytics and bot challenges off for this hostname: apps cannot answer a challenge, and the invitation page must stay free of scripts.
+In Cloudflare, leave caching, Rocket Loader, Web Analytics and bot challenges off for this hostname: apps cannot answer a challenge, and the invitation page runs no script but its own.
 
 Nothing needs to be backed up: phones can upload everything again.
 
@@ -45,7 +45,7 @@ Nothing needs to be backed up: phones can upload everything again.
 
 Not covered:
 
-- Someone who controls the relay or the proxy can delete packets, hold back updates, take an unused invitation and see when phones connect. They cannot read or forge flights.
+- Someone who controls the relay or the proxy can delete packets, hold back updates, take an unused invitation and see when phones connect. They cannot read or forge flights, unless they alter the invitation page and a friend opens the link in a browser instead of the app.
 - Creating a space needs no account, so an attacker with many addresses can fill the relay. Existing shares keep working, new ones are refused until there is room.
 
 ## Work on it

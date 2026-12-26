@@ -7,6 +7,7 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, beforeEach, test } from 'node:test';
+import { runInNewContext } from 'node:vm';
 import { readConfig } from '../src/config.ts';
 import { createRelay, LIMITS, PACKET_LIMIT } from '../src/server.ts';
 import { IDLE_DAYS, INVITE_DAYS, Store, TOMBSTONE_DAYS } from '../src/store.ts';
@@ -353,12 +354,20 @@ test('behind a proxy, a request that did not come through it is refused', async 
   assert.equal(spoof.status, 200, 'without the setting, the header means nothing');
 });
 
-test('the invitation page runs nothing and leaks nothing', async () => {
+/** The scripts of a page, as the browser would hash them. */
+const scripts = (html: string) => [...html.matchAll(/<script>([^]*?)<\/script>/g)].map((match) => match[1]!);
+
+test('the invitation page runs only its own script and leaks nothing', async () => {
   const world = await start({ RELAY_APPLE_APP_IDS: 'ABCDE12345.com.example.app' });
   const page = await world.call('GET', '/share/');
   const html = await page.text();
-  assert.doesNotMatch(html, /<script|\son\w+=|https?:\/\/|src=/i);
-  assert.match(page.headers.get('content-security-policy')!, /^default-src 'none'; style-src 'unsafe-inline';/);
+  assert.doesNotMatch(html, /\son\w+=|https?:\/\/|src=/i);
+  assert.equal(html.match(/<script/gi)?.length, 1);
+  const allowed = createHash('sha256').update(scripts(html)[0]!).digest('base64');
+  assert.equal(
+    page.headers.get('content-security-policy'),
+    `default-src 'none'; script-src 'sha256-${allowed}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  );
   assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
   assert.equal(page.headers.get('cache-control'), 'no-store');
   assert.equal(page.headers.get('access-control-allow-origin'), null);
@@ -368,11 +377,33 @@ test('the invitation page runs nothing and leaks nothing', async () => {
   assert.equal((await w.call('GET', '/.well-known/apple-app-site-association')).status, 404);
 });
 
+test('the button of the page hands a complete link to the app, and only then', async () => {
+  const html = await (await w.call('GET', '/share/')).text();
+  assert.equal(html.match(/<a class="open" hidden>/g)?.length, 2, 'hidden until the script has found a link');
+  const invitation = new URL(link('https://relay.example.com:8443', newSpace()));
+  const button = { hidden: true, href: '', removeAttribute: () => void (button.href = '') };
+  const location = { host: invitation.host, hash: '' };
+  let changed = () => {};
+  runInNewContext(scripts(html)[0]!, {
+    location,
+    document: { querySelectorAll: (selector: string) => (assert.equal(selector, '.open'), [button]) },
+    addEventListener: (name: string, listener: () => void) => (assert.equal(name, 'hashchange'), (changed = listener)),
+  });
+  const shown = (hash: string) => {
+    location.hash = hash;
+    changed();
+    return button.hidden ? (assert.equal(button.href, ''), null) : button.href;
+  };
+  assert.equal(shown(''), null);
+  assert.equal(shown(invitation.hash), invitation.href.replace('https://', 'planar://'), 'pasted while the page is open');
+  for (const damaged of [invitation.hash.slice(0, -1), `${invitation.hash}x`, invitation.hash.replace('#1.', '#2.'), '#']) assert.equal(shown(damaged), null, damaged);
+});
+
 test('the privacy policy is linked only when whoever runs the relay gives one', async () => {
   const world = await start({ RELAY_PRIVACY_URL: 'https://example.com/privacy?a=1&b="><script>' });
   const html = await (await world.call('GET', '/share/')).text();
   assert.match(html, /<a href="https:\/\/example\.com\/privacy\?a=1&amp;b=%22%3E%3Cscript%3E" rel="noreferrer">/);
-  assert.doesNotMatch(html, /<script/);
+  assert.equal(html.match(/<script/gi)?.length, 1);
 });
 
 test('settings that make no sense stop the relay', () => {

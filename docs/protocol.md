@@ -17,7 +17,11 @@ The owner's phone draws all of them at random. Written in unpadded base64url.
 Invitation link: `https://RELAY/share/#1.ID.INVITATION.KEY`
 
 Everything is after the `#`: browsers do not send that part, so opening the link tells nothing to the relay or to the proxy.
-The app then sends the invitation and the tokens in its requests. The relay, and a proxy that ends TLS such as Cloudflare, could therefore use them to join, delete or disturb a space. They never get the key, so they cannot read or forge a flight.
+
+An address typed or pasted in Safari's bar never opens an app. The page then shows a button with the same link under the app's scheme: `planar://RELAY/share/#1.ID.INVITATION.KEY`. An app reads it as `https://RELAY`, and as for any link, only "Follow" sends anything. The script that fills the button reads the secrets in the browser; the page's policy allows no other script and no request.
+Whoever controls the relay or the proxy could serve another page, which would read the key of a link opened in a browser. A link that opens the app directly never goes through the page.
+
+The app then sends the invitation and the tokens in its requests. The relay, and a proxy that ends TLS such as Cloudflare, could therefore use them to join, delete or disturb a space. These requests never carry the key, so they are not enough to read or forge a flight.
 Anyone who sees the link **before the friend uses it** can take their place. Afterwards it opens nothing.
 
 ## Requests
